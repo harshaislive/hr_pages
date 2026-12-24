@@ -4,7 +4,6 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>HR Quick Pages</title>
-    <script src="auth.js"></script>
     <style>
       @font-face {
         font-family: "ABC Arizona Flare";
@@ -111,6 +110,28 @@
         color: var(--off-white);
       }
 
+      .group + .group {
+        margin-top: 44px;
+        padding-top: 32px;
+        border-top: 1px solid var(--line);
+      }
+
+      h2 {
+        margin: 0 0 2px;
+        color: var(--dark-earth);
+        font-size: 1.5rem;
+        font-weight: 500;
+        line-height: 1.2;
+      }
+
+      .group .pages {
+        margin-top: 18px;
+      }
+
+      .hr .page-link {
+        background: #e7e4df;
+      }
+
       .pages {
         display: grid;
         grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
@@ -181,6 +202,11 @@
         line-height: 1;
       }
 
+      .lock {
+        flex: 0 0 auto;
+        color: var(--rich-red);
+      }
+
       @media (max-width: 680px) {
         header {
           display: grid;
@@ -211,58 +237,79 @@
         </div>
       </header>
 
-      <ul class="pages" id="pages">
-        <li>
-          <a class="page-link" href="pages/beforest-codex-operations-playbook.html">
-            <span>
-              <span class="tag">Operations guide</span>
-              <span class="title">Using Codex for Zoho Projects and Email</span>
-              <span class="path">pages/beforest-codex-operations-playbook.html</span>
-            </span>
-            <span class="arrow" aria-hidden="true">-&gt;</span>
-          </a>
-        </li>
-        <li>
-          <a class="page-link" href="pages/beforest-employee-onboarding.html">
-            <span>
-              <span class="tag">Onboarding</span>
-              <span class="title">Beforest Employee Onboarding</span>
-              <span class="path">pages/beforest-employee-onboarding.html</span>
-            </span>
-            <span class="arrow" aria-hidden="true">-></span>
-          </a>
-        </li>
-        <li>
-          <a class="page-link" href="pages/codex-meeting-notes-action-guide.html">
-            <span>
-              <span class="tag">Operations guide</span>
-              <span class="title">Meeting Notes to Action Items</span>
-              <span class="path">pages/codex-meeting-notes-action-guide.html</span>
-            </span>
-            <span class="arrow" aria-hidden="true">-></span>
-          </a>
-        </li>
-        <li>
-          <a class="page-link" href="pages/beforest-employee-offboarding.html">
-            <span>
-              <span class="tag">Offboarding</span>
-              <span class="title">Beforest Employee Offboarding SOP</span>
-              <span class="path">pages/beforest-employee-offboarding.html</span>
-            </span>
-            <span class="arrow" aria-hidden="true">-></span>
-          </a>
-        </li>
-      </ul>
+      <section class="group" aria-labelledby="employeesTitle">
+        <h2 id="employeesTitle">For employees</h2>
+        <ul class="pages">
+          <li>
+            <a class="page-link" href="pages/beforest-codex-operations-playbook.html">
+              <span>
+                <span class="tag">Operations guide</span>
+                <span class="title">Using Codex for Zoho Projects and Email</span>
+                <span class="path">pages/beforest-codex-operations-playbook.html</span>
+              </span>
+              <span class="arrow" aria-hidden="true">-&gt;</span>
+            </a>
+          </li>
+          <li>
+            <a class="page-link" href="pages/beforest-employee-onboarding.html">
+              <span>
+                <span class="tag">Onboarding</span>
+                <span class="title">Beforest Employee Onboarding</span>
+                <span class="path">pages/beforest-employee-onboarding.html</span>
+              </span>
+              <span class="arrow" aria-hidden="true">-></span>
+            </a>
+          </li>
+          <li>
+            <a class="page-link" href="pages/codex-meeting-notes-action-guide.html">
+              <span>
+                <span class="tag">Operations guide</span>
+                <span class="title">Meeting Notes to Action Items</span>
+                <span class="path">pages/codex-meeting-notes-action-guide.html</span>
+              </span>
+              <span class="arrow" aria-hidden="true">-></span>
+            </a>
+          </li>
+          <li>
+            <a class="page-link" href="pages/beforest-employee-offboarding.html">
+              <span>
+                <span class="tag">Offboarding</span>
+                <span class="title">Beforest Employee Offboarding SOP</span>
+                <span class="path">pages/beforest-employee-offboarding.html</span>
+              </span>
+              <span class="arrow" aria-hidden="true">-></span>
+            </a>
+          </li>
+        </ul>
+      </section>
+
+      <section class="group hr" aria-labelledby="hrTitle">
+        <h2 id="hrTitle">For HR</h2>
+        <ul class="pages">
+          <li>
+            <a class="page-link" href="/newsletters">
+              <span>
+                <span class="tag">Newsletters</span>
+                <span class="title">Collective Newsletters</span>
+                <span class="path">Monthly newsletters from each collective</span>
+              </span>
+              <svg class="lock" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" role="img" aria-label="Locked"><path d="M4 9h12v8H4zM6.5 9V6a3.5 3.5 0 0 1 7 0v3" /></svg>
+            </a>
+          </li>
+        </ul>
+      </section>
     </main>
 
     <script>
-      var pages = document.getElementById("pages");
+      var groups = document.querySelectorAll(".pages");
       var cardView = document.getElementById("cardView");
       var listView = document.getElementById("listView");
 
       function setView(mode) {
         var isList = mode === "list";
-        pages.classList.toggle("list", isList);
+        groups.forEach(function (group) {
+          group.classList.toggle("list", isList);
+        });
         cardView.setAttribute("aria-pressed", String(!isList));
         listView.setAttribute("aria-pressed", String(isList));
         localStorage.setItem("hr_pages_view", mode);

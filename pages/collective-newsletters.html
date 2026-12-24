@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Collective Newsletters</title>
+    <style>
+      @font-face{font-family:"ABC Arizona Flare";src:url("https://files.ops.beforest.co/fonts_beforest_arizona/ABCArizonaFlare-Light.e9c1597c.woff2") format("woff2");font-weight:300;font-display:swap}
+      @font-face{font-family:"ABC Arizona Flare";src:url("https://files.ops.beforest.co/fonts_beforest_arizona/ABCArizonaFlare-Regular.cbcc518c.woff2") format("woff2");font-weight:400;font-display:swap}
+      @font-face{font-family:"ABC Arizona Flare";src:url("https://files.ops.beforest.co/fonts_beforest_arizona/ABCArizonaFlare-Medium.7ce0f1db.woff2") format("woff2");font-weight:500;font-display:swap}
+
+      :root{color-scheme:light;--dark:#342e29;--paper:#fdfbf7;--line:#e7e4df;--grey:#51514d}
+      *{box-sizing:border-box}
+      body{margin:0;background:var(--paper);color:#000;font-family:"ABC Arizona Flare",Georgia,serif;line-height:1.5}
+      body.reading{overflow:hidden}
+      main{width:min(1120px,calc(100% - 32px));margin:0 auto;padding:36px 0 72px}
+      a{color:inherit}
+      :focus-visible{outline:2px solid var(--dark);outline-offset:3px}
+      nav{color:var(--dark)}
+      h1{margin:28px 0 12px;color:var(--dark);font-size:clamp(2.2rem,5vw,3.75rem);font-weight:500;line-height:1;text-transform:uppercase}
+      .intro{max-width:600px;margin:0;font-size:1.15rem;font-weight:300}
+      .month{margin-top:52px}
+      .month h2{margin:0 0 16px;padding-top:14px;border-top:1px solid var(--dark);color:var(--dark);font-size:1.6rem;font-weight:500}
+      .grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:28px 22px;margin:0;padding:12px 0 0;list-style:none}
+      .open{display:block;width:100%;padding:0;border:0;background:none;color:var(--dark);font:inherit;font-size:1.25rem;font-weight:500;line-height:1.2;text-align:left;cursor:pointer}
+      .open svg{display:block;width:100%;margin-bottom:12px;overflow:visible}
+      .letter{transition:transform .2s ease-out}
+      .open:hover .letter,.open:focus-visible .letter{transform:translateY(-7px)}
+      .actions{display:flex;gap:20px}
+      .action{min-height:44px;display:inline-flex;align-items:center;padding:0;border:0;background:none;color:var(--dark);font:inherit;font-size:.78rem;font-weight:500;letter-spacing:.08em;text-transform:uppercase;text-decoration:none;cursor:pointer}
+      .action:hover{text-decoration:underline;text-underline-offset:4px}
+      .note{margin-top:44px;color:var(--grey);font-size:.95rem}
+
+      dialog{width:min(820px,100%);height:100dvh;max-width:none;max-height:none;margin:0 auto;padding:0;border:0;background:var(--paper);color:#000}
+      dialog[open]{display:flex;flex-direction:column}
+      dialog::backdrop{background:rgba(52,46,41,.6)}
+      .bar{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:8px 20px;border-bottom:1px solid var(--line)}
+      .bar h2{margin:0;font-size:1.1rem;font-weight:500;line-height:1.25}
+      .bar div{display:flex;flex-shrink:0;gap:22px}
+      iframe{flex:1;width:100%;border:0;background:#fff}
+
+      @media (prefers-reduced-motion:reduce){.letter{transition:none}}
+      @media (max-width:960px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+      @media (max-width:520px){
+        .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 16px}
+        .open{font-size:1.1rem}
+        .actions{gap:14px}
+        .bar{padding:6px 14px;gap:12px}
+        .bar h2{font-size:1rem}
+        .bar div{gap:16px}
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <nav><a href="/">Back to HR Quick Pages</a></nav>
+      <h1>Collective Newsletters</h1>
+      <p class="intro">The monthly newsletters we send to members of each collective. Read them here or download a copy.</p>
+      <div id="months"></div>
+      <p class="note">Downloads are HTML files. They open in any browser and need internet to show the pictures.</p>
+    </main>
+
+    <dialog id="reader" aria-labelledby="readerTitle">
+      <div class="bar">
+        <h2 id="readerTitle"></h2>
+        <div>
+          <a class="action" id="readerDownload">Download</a>
+          <button class="action" type="button" id="readerClose">Close</button>
+        </div>
+      </div>
+      <iframe id="frame" title="Newsletter" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"></iframe>
+    </dialog>
+
+    <script>
+      // To add a month: put the five files and cover.jpg in newsletters/YYYY-MM/ and add one line here, newest first.
+      var MONTHS = [
+        { id: "2026-12", label: "December 2026" },
+        { id: "2026-11", label: "November 2026" }
+      ];
+      var COLLECTIVES = [
+        { id: "hammiyala", label: "Hammiyala" },
+        { id: "hyderabad", label: "Hyderabad" },
+        { id: "mumbai", label: "Mumbai" },
+        { id: "poomaale-1", label: "Poomaale 1.0" },
+        { id: "poomaale-2", label: "Poomaale 2.0" }
+      ];
+
+      (function () {
+        var reader = document.getElementById("reader");
+        var frame = document.getElementById("frame");
+        var title = document.getElementById("readerTitle");
+        var download = document.getElementById("readerDownload");
+        var baseTitle = document.title;
+
+        function make(tag, className, text) {
+          var node = document.createElement(tag);
+          if (className) node.className = className;
+          if (text) node.textContent = text;
+          return node;
+        }
+
+        // The month's first page, coming out of an envelope.
+        function envelope(month) {
+          return '<svg viewBox="0 0 200 170" aria-hidden="true">' +
+            '<path d="M0 70 100 8 200 70V170H0z" fill="#cfcac2"/>' +
+            '<g class="letter"><image href="/newsletters/' + month.id + '/cover.jpg" x="22" y="14" width="156" height="156"/>' +
+            '<rect x="22" y="14" width="156" height="156" fill="none" stroke="#cfcac2" stroke-width=".7"/></g>' +
+            '<path d="M0 70 100 104 200 70V170H0z" fill="#e7e4df"/>' +
+            '<path d="M0 170 100 98 200 170z" fill="#dedad3"/></svg>';
+        }
+
+        function setDownload(link, month, collective) {
+          link.href = "/newsletters/" + month.id + "/" + collective.id + ".html";
+          link.download = "beforest-" + collective.id + "-newsletter-" + month.id + ".html";
+          link.setAttribute("aria-label", "Download " + collective.label + " newsletter, " + month.label);
+        }
+
+        MONTHS.forEach(function (month) {
+          var section = make("section", "month");
+          section.appendChild(make("h2", "", month.label));
+          var grid = make("ul", "grid");
+
+          COLLECTIVES.forEach(function (collective) {
+            var item = make("li");
+            var name = make("button", "open");
+            var actions = make("div", "actions");
+            var view = make("button", "action", "View");
+            var save = make("a", "action", "Download");
+            name.innerHTML = envelope(month);
+            name.appendChild(make("span", "", collective.label));
+            [name, view].forEach(function (button) {
+              button.type = "button";
+              button.setAttribute("aria-label", "View " + collective.label + " newsletter, " + month.label);
+              button.addEventListener("click", function () {
+                location.hash = month.id + "/" + collective.id;
+              });
+            });
+            setDownload(save, month, collective);
+            actions.append(view, save);
+            item.append(name, actions);
+            grid.appendChild(item);
+          });
+
+          section.appendChild(grid);
+          document.getElementById("months").appendChild(section);
+        });
+
+        // The address holds the open newsletter, so the browser Back button closes it and links can be shared.
+        function sync() {
+          var parts = location.hash.slice(1).split("/");
+          var month = MONTHS.find(function (m) { return m.id === parts[0]; });
+          var collective = COLLECTIVES.find(function (c) { return c.id === parts[1]; });
+
+          if (!month || !collective) {
+            if (reader.open) reader.close();
+            return;
+          }
+
+          title.textContent = collective.label + ", " + month.label;
+          document.title = title.textContent + " | " + baseTitle;
+          setDownload(download, month, collective);
+          frame.contentWindow.location.replace(download.href);
+          if (!reader.open) reader.showModal();
+          document.body.classList.add("reading");
+        }
+
+        // Links inside a newsletter open in a new tab instead of replacing it.
+        frame.addEventListener("load", function () {
+          frame.contentDocument.querySelectorAll("a[href]").forEach(function (link) {
+            link.target = "_blank";
+            link.rel = "noopener";
+          });
+        });
+
+        document.getElementById("readerClose").addEventListener("click", function () { reader.close(); });
+        reader.addEventListener("click", function (event) { if (event.target === reader) reader.close(); });
+        reader.addEventListener("close", function () {
+          document.body.classList.remove("reading");
+          document.title = baseTitle;
+          frame.contentWindow.location.replace("about:blank");
+          if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+        });
+        window.addEventListener("hashchange", sync);
+        // After logging out, the Back button must ask the server again instead of showing a saved copy.
+        window.addEventListener("pageshow", function (event) { if (event.persisted) location.reload(); });
+        sync();
+      })();
+    </script>
+  </body>
+</html>

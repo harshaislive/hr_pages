@@ -293,6 +293,9 @@ const server = http.createServer((req, res) => {
     const headers = { "Content-Type": types[path.extname(cleanPath).toLowerCase()] };
     if (hrOnly) {
       headers["Cache-Control"] = "private, no-store";
+    } else if (path.extname(cleanPath).toLowerCase() === ".html") {
+      // Pages are small and change monthly (new bulletins, newsletters), so browsers always fetch the latest.
+      headers["Cache-Control"] = "no-cache";
     }
     res.writeHead(200, headers);
     res.end(data);

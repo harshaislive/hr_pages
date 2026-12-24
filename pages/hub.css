@@ -5,6 +5,7 @@
 
 :root{color-scheme:light;--dark:#342e29;--red:#86312b;--green:#344736;--paper:#fdfbf7;--stone:#e7e4df;--grey:#51514d;--line:rgba(52,71,54,.24)}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 body{margin:0;min-height:100vh;background:var(--paper);color:#000;font-family:"ABC Arizona Flare",Georgia,serif;line-height:1.5}
 main{width:min(1120px,calc(100% - 32px));margin:0 auto;padding:42px 0 72px}
 a{color:inherit}

@@ -10,17 +10,39 @@
       .pick{display:grid;gap:6px;color:var(--dark);font-size:.78rem;font-weight:500;letter-spacing:.08em;text-transform:uppercase}
       .pick select{min-width:160px;height:46px;padding:0 12px;border:1px solid var(--grey);border-radius:0;background:#fff;color:#000;font:inherit;font-size:1.05rem;letter-spacing:0;text-transform:none;cursor:pointer}
       .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin:18px 0 0;padding:0;list-style:none}
-      .bulletin{display:flex;flex-direction:column;justify-content:space-between;gap:18px;height:100%;min-height:170px;padding:20px;border:1px solid var(--line);background:var(--paper);color:inherit;text-decoration:none}
-      a.bulletin:hover{border-color:var(--green)}
-      .bulletin .title{color:var(--dark)}
-      .bulletin .desc{font-size:.92rem}
-      .bulletin.missing{background:var(--stone);border-style:dashed}
+      /* Each month takes one brand colour family: dark fill, mid on hover, its own accent for "Read". */
+      .bulletin{display:flex;flex-direction:column;justify-content:space-between;gap:18px;height:100%;min-height:170px;padding:22px;border:0;background:var(--fill);color:#fdfbf7;text-decoration:none}
+      .bulletin.green{--fill:#344736;--hover:#415c43;--accent:#b8dc99}
+      .bulletin.brown{--fill:#342e29;--hover:#4b3c35;--accent:#ffcf83}
+      .bulletin.red{--fill:#86312b;--hover:#9e3430;--accent:#ff774a}
+      .bulletin.blue{--fill:#002140;--hover:#00385e;--accent:#b0ddf1}
+      button.bulletin{width:100%;font:inherit;text-align:left;cursor:pointer;transition:background .15s ease-out}
+      button.bulletin:hover,button.bulletin:focus-visible{background:var(--hover)}
+      .bulletin .title{color:#fdfbf7;font-size:1.6rem;font-weight:400}
+      .bulletin .desc{margin-top:6px;color:#fdfbf7;font-size:.92rem;font-weight:300}
+      .bulletin.missing{--fill:var(--stone);border:1px dashed rgba(81,81,77,.45)}
       .bulletin.missing .title,.bulletin.missing .desc{color:var(--grey)}
-      .open{color:var(--dark);font-size:.78rem;font-weight:500;letter-spacing:.08em;text-transform:uppercase}
-      a.bulletin:hover .open{text-decoration:underline;text-underline-offset:4px}
+      .open{color:var(--accent);font-size:.78rem;font-weight:500;letter-spacing:.12em;text-transform:uppercase}
+      button.bulletin:hover .open{text-decoration:underline;text-underline-offset:4px}
+      @media (prefers-reduced-motion:reduce){button.bulletin{transition:none}}
+      body.reading{overflow:hidden}
+      dialog{width:100%;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:var(--paper);color:#000}
+      dialog[open]{display:flex;flex-direction:column}
+      dialog::backdrop{background:rgba(52,46,41,.6)}
+      .bar{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:8px 20px;border-bottom:1px solid var(--stone)}
+      .bar h2{margin:0;padding:0;border:0;font-size:1.1rem;font-weight:500;line-height:1.25}
+      .bar div{display:flex;flex-shrink:0;gap:22px}
+      .action{min-height:44px;display:inline-flex;align-items:center;padding:0;border:0;background:none;color:var(--dark);font:inherit;font-size:.78rem;font-weight:500;letter-spacing:.08em;text-transform:uppercase;text-decoration:none;cursor:pointer}
+      .action:hover{text-decoration:underline;text-underline-offset:4px}
+      .stage{position:relative;flex:1;background:#2b2b2b}
+      .stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+      .wait{position:absolute;inset:0;display:grid;place-items:center;color:var(--stone);font-size:1rem}
+      .toobig{position:absolute;inset:0;display:grid;place-content:center;gap:14px;padding:24px;background:var(--paper);text-align:center}
+      .toobig p{max-width:460px;margin:0;color:var(--dark);font-size:1.1rem}
+      .toobig a{justify-self:center}
       .empty{margin-top:32px;color:var(--grey);font-size:1.05rem}
       @media (max-width:960px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
-      @media (max-width:620px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.bulletin{min-height:140px;padding:16px}}
+      @media (max-width:620px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.bulletin{min-height:140px;padding:16px}.bar{padding:6px 14px;gap:12px}.bar h2{font-size:1rem}.bar div{gap:16px}}
     </style>
   </head>
   <body>
@@ -29,20 +51,44 @@
       <div class="head">
         <div>
           <h1>Monthly Bulletins</h1>
-          <p class="intro">Every Beforest bulletin, January to December. Each one opens in Google Drive.</p>
+          <p class="intro">Every Beforest bulletin, January to December. Pick a year, then a month to read it here.</p>
         </div>
         <label class="pick" id="pickWrap">Year<select id="yearPick"></select></label>
       </div>
       <div id="list"></div>
     </main>
 
+    <dialog id="reader" aria-labelledby="readerTitle">
+      <div class="bar">
+        <h2 id="readerTitle"></h2>
+        <div>
+          <a class="action" id="readerDrive" target="_blank" rel="noopener">Open in Drive</a>
+          <button class="action" type="button" id="readerClose">Close</button>
+        </div>
+      </div>
+      <div class="stage">
+        <p class="wait">Loading the bulletin. Large ones take a few seconds.</p>
+        <iframe id="frame" title="Bulletin" allow="autoplay; fullscreen" allowfullscreen></iframe>
+        <div class="toobig" id="tooBig" hidden>
+          <p id="tooBigText"></p>
+          <a class="action" id="tooBigLink" target="_blank" rel="noopener">Open in Drive</a>
+        </div>
+      </div>
+    </dialog>
+
     <script>
       // The bulletins live in the shared "Bulletin" folder in Google Drive.
+      // "month" is the month the bulletin was presented, as in its file name. The December bulletin covers November's work.
       // To add one: open the file in Drive, copy the id from its link (drive.google.com/file/d/<id>/view)
-      // and add a line here. "note" is optional and shows under the month.
+      // and add a line here. "team" is optional and is never shown: it only tells whoever edits this list whose bulletin it is.
+      // "note" is optional and shows under the month (use it for the format, such as "Video", not for team names).
+      // Drive cannot show files over about 105 MB inside this page. Upload a compressed copy (the "(web)" files) and use its id.
+      // If a file must stay that big, add mb: <size> and the page links to Drive instead of showing an error.
+      // A bulletin made as a Canva design or an ArcGIS StoryMap has no Drive file: give its link as "embed" instead of "id"
+      // (for Canva, the share link ending in /view?embed), "original" for the normal link if different, and "source" for its name.
       // Order does not matter. The page sorts by month, and shows a "Not added yet" card for any month in between that has no file.
       var BULLETINS = [
-        { month: "2024-06", id: "1ot7MDPcjv89MjW8SCQm9y1ZD0J3R2msU" },
+        { month: "2024-06", id: "1j8O5hWJZnqXilBekcrN5dgbukl57GPbJ" },
         { month: "2024-07", id: "1zL5LXus4pGzSSSnULhy1AlSkAUs0GMHh" },
         { month: "2024-08", id: "1OTVx4S5hfs-k4LCu6wp_6fcKbNO8YC0B" },
         { month: "2024-09", id: "17l9M6QhODPKmRTdp29GMK3vnw_nhao8t" },
@@ -50,30 +96,35 @@
         { month: "2024-11", id: "1qHNlMnKZAudLXS4umbtSs9cHPutPyi6l" },
         { month: "2024-12", id: "1MPbo5S6M2l7ExlNxs1U12hocMV_LvAu6" },
 
+        { month: "2025-01", id: "1ut75Bx67-DtrnwOd5rVleM4s4F4M3wqK" },
         { month: "2025-02", id: "1Z6ZfT8hEVm6zESPabyRWHhOwibIll-c4" },
         { month: "2025-03", id: "1i-XAMXpoGTFC-0ONrD9fDESWD5pIX-Js" },
         { month: "2025-04", id: "1FPgPbwL38ptAUf8phhnmg8vkyHT9oQ89", note: "Video" },
         { month: "2025-05", id: "1J21WfYSQvQiOTaKHgqaKFHKy2M31V9QT" },
-        { month: "2025-06", id: "1KhUYE29MGb4Cze1uGf9M4JN2TMpeyY9S", note: "Coorg collective ops" },
-        { month: "2025-08", id: "1MUwJHgvCnax1Zy59XRMTlt5vYzzloc4p", note: "HR" },
-        { month: "2025-09", id: "1ekUyBnEzlTvD2cUKfIxbj6hnjJ0dPY8C", note: "Hospitality" },
+        { month: "2025-06", id: "1al7dXWhWqAecECksw17mZN1u424hLI5i", team: "Coorg collective ops" },
+        { month: "2025-08", id: "1MUwJHgvCnax1Zy59XRMTlt5vYzzloc4p", team: "HR" },
+        { month: "2025-09", id: "1qY9YWsPL1mXbgSPf7VOa8v0u23MaTKG0", team: "Hospitality" },
         { month: "2025-10", id: "1kjAYgS81u84qX_XAiN_ld9J3xk0D8tAD" },
-        { month: "2025-11", id: "1W8S34TiefPS332mMVKHWKj2UBwxkkCQK" },
-        { month: "2025-12", id: "1gvu30YNI98aPLMlgbh4FG2a79aFVLqAO" },
+        { month: "2025-11", id: "1AqVG-6yJxEVZfAqCcSZYuwFLS2weaCtU" },
+        { month: "2025-12", id: "1Q5p5FD7gDqLw_57kHREk4VbdS7Du2oID" },
 
-        { month: "2026-01", id: "1Wq5orvy8mhc8WEQOylcJuqLRxFaUPwap", note: "CDS" },
+        { month: "2026-01", team: "CDS", source: "StoryMap",
+          embed: "https://storymaps.arcgis.com/stories/09c9386f5b5045b6807a4df8b9ab1b6e" },
         { month: "2026-03", id: "1IeAe4Ba-TrpnItJVskcjZMV5en70jpW7" },
         { month: "2026-04", id: "1FYpyBWvSFHiaget6b2FdsCIDVHTP2_Y5" },
         { month: "2026-05", id: "10q3opyWCS5s4t3eG6BKI7TZz87RUfV_f" },
-        { month: "2026-06", id: "13Hwr0uLHKVYnmd3lc8Cdp7xRSbopl-G7" },
+        { month: "2026-06", source: "Canva",
+          embed: "https://www.canva.com/design/DAHOmlonr7Q/wh3A5mGEHao-dnr3HArkXw/view?embed",
+          original: "https://www.canva.com/design/DAHOmlonr7Q/wh3A5mGEHao-dnr3HArkXw/view" },
         { month: "2026-07", id: "1IrCdrd3MomU3AUm0L3qWjSlsRKtXoKcj" },
-        { month: "2026-08", id: "1sk7z3PmO_DuczON4NAd7RcRJT2o-uMhY" },
-        { month: "2026-09", id: "1KbQLprcLuGDZ4qtRaKac7mITArTkKxeX" },
-        { month: "2026-11", id: "1L9nuz-CDLNMCZCtmv_sTBx4aGKKgo8yP", note: "Beforest" },
-        { month: "2026-11", id: "1mbmxAdxTxL037f-kPyFDjtwWwZ4pjans", note: "Regolith" }
+        { month: "2026-08", id: "1t5QdVHzUd5UdLO7nL_G0f0guGck8GCdc" },
+        { month: "2026-10", id: "1KbQLprcLuGDZ4qtRaKac7mITArTkKxeX" },
+        { month: "2026-11", id: "1L9nuz-CDLNMCZCtmv_sTBx4aGKKgo8yP", team: "Beforest" },
+        { month: "2026-11", id: "1mbmxAdxTxL037f-kPyFDjtwWwZ4pjans", team: "Regolith" }
       ];
 
       (function () {
+        var COLOURS = ["green", "brown", "red", "blue"];
         var MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
         var pick = document.getElementById("yearPick");
         var list = document.getElementById("list");
@@ -87,8 +138,18 @@
 
         var items = BULLETINS.map(function (b) {
           var parts = b.month.split("-");
-          return { year: parts[0], month: Number(parts[1]), key: b.month, id: b.id, note: b.note || "" };
+          return { year: parts[0], month: Number(parts[1]), key: b.month, id: b.id, note: b.note || "", mb: b.mb || 0,
+                   embed: b.embed || "", original: b.original || b.embed || "", source: b.source || "Drive" };
         });
+        // A month can have two files (Nov 2026), so each gets its own address: 2026-11, 2026-11-2.
+        items.forEach(function (b) {
+          var same = items.filter(function (o) { return o.key === b.key; });
+          var n = same.indexOf(b);
+          b.slug = n ? b.key + "-" + (n + 1) : b.key;
+          b.part = n + 1;
+          b.of = same.length;
+        });
+        var LIMIT_MB = 105;
 
         if (!items.length) {
           document.getElementById("pickWrap").hidden = true;
@@ -109,24 +170,27 @@
         });
         pick.addEventListener("change", function () { location.hash = pick.value; });
 
+        function label(b) {
+          return MONTH_NAMES[b.month - 1] + " " + b.year + (b.of > 1 ? " (" + b.part + " of " + b.of + ")" : "");
+        }
+
         function card(b) {
-          var link = make("a", "bulletin");
+          var button = make("button", "bulletin");
           var name = make("span");
-          link.href = "https://drive.google.com/file/d/" + encodeURIComponent(b.id) + "/view";
-          link.target = "_blank";
-          link.rel = "noopener";
-          link.setAttribute("aria-label", "Open bulletin, " + MONTH_NAMES[b.month - 1] + " " + b.year + (b.note ? ", " + b.note : ""));
-          name.appendChild(make("span", "tag", "Bulletin"));
+          button.type = "button";
+          button.setAttribute("aria-label", "Read bulletin, " + label(b));
+          button.classList.add(COLOURS[(b.month - 1) % COLOURS.length]);
           name.appendChild(make("span", "title", MONTH_NAMES[b.month - 1]));
-          if (b.note) name.appendChild(make("span", "desc", b.note));
-          link.append(name, make("span", "open", "Open in Drive ->"));
-          return link;
+          var desc = [b.of > 1 ? b.part + " of " + b.of : "", b.note].filter(Boolean).join(" · ");
+          if (desc) name.appendChild(make("span", "desc", desc));
+          button.append(name, make("span", "open", "Read ->"));
+          button.addEventListener("click", function () { location.hash = b.year + "/" + b.slug; });
+          return button;
         }
 
         function missing(month) {
           var box = make("div", "bulletin missing");
           var name = make("span");
-          name.appendChild(make("span", "tag", "Bulletin"));
           name.appendChild(make("span", "title", MONTH_NAMES[month - 1]));
           name.appendChild(make("span", "desc", "Not added yet"));
           box.appendChild(name);
@@ -156,11 +220,56 @@
           list.appendChild(section);
         }
 
-        function sync() {
-          var year = location.hash.slice(1);
-          showYear(years.indexOf(year) === -1 ? years[0] : year);
+        var reader = document.getElementById("reader");
+        var frame = document.getElementById("frame");
+        var title = document.getElementById("readerTitle");
+        var drive = document.getElementById("readerDrive");
+        var tooBig = document.getElementById("tooBig");
+        var baseTitle = document.title;
+        var shown = null;
+
+        // Shows the bulletin inside this page: Drive's file preview, or the Canva / StoryMap itself.
+        // A Drive file too large to preview gets a note instead.
+        function openReader(b) {
+          var view = "https://drive.google.com/file/d/" + encodeURIComponent(b.id);
+          var show = b.embed || view + "/preview";
+          var link = b.embed ? b.original : view + "/view";
+          title.textContent = label(b);
+          document.title = title.textContent + " | " + baseTitle;
+          drive.href = link;
+          drive.textContent = "Open in " + b.source;
+          document.getElementById("tooBigLink").href = link;
+          var big = b.mb > LIMIT_MB;
+          tooBig.hidden = !big;
+          drive.hidden = big;
+          if (big) {
+            document.getElementById("tooBigText").textContent =
+              "This bulletin is " + b.mb + " MB, too large to show here. A smaller copy is being made. Until then, open it in Google Drive.";
+            frame.removeAttribute("src");
+          } else if (frame.getAttribute("src") !== show) {
+            frame.src = show;
+          }
+          if (!reader.open) reader.showModal();
+          document.body.classList.add("reading");
         }
 
+        // The address holds the year and the open bulletin, so Back closes it and links can be shared.
+        function sync() {
+          var parts = location.hash.slice(1).split("/");
+          var year = years.indexOf(parts[0]) === -1 ? years[0] : parts[0];
+          if (shown !== year) { showYear(year); shown = year; }
+          var b = items.find(function (i) { return i.year === year && i.slug === parts[1]; });
+          if (b) openReader(b);
+          else if (reader.open) reader.close();
+        }
+
+        document.getElementById("readerClose").addEventListener("click", function () { reader.close(); });
+        reader.addEventListener("close", function () {
+          document.body.classList.remove("reading");
+          document.title = baseTitle;
+          frame.removeAttribute("src");
+          history.replaceState(null, "", location.pathname + location.search + "#" + pick.value);
+        });
         window.addEventListener("hashchange", sync);
         sync();
       })();

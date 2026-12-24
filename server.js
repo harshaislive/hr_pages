@@ -7,14 +7,17 @@ const root = __dirname;
 const port = Number(process.env.PORT || 3000);
 loadEnv();
 
-const passcode = normalizePasscode(process.env.PASS || "hr@beforest");
-const sessionToken = crypto.createHash("sha256").update(passcode).digest("hex");
+// The HR passcode is only ever set in the environment. If it is missing, HR pages stay locked.
+const hrPass = normalizePasscode(process.env.HR_PASS || "");
+const hrHome = "/newsletters";
+const hrHomeFile = "/pages/collective-newsletters.html";
+const sessionHours = 12;
+const maxFailures = 20;
+const failureWindow = 15 * 60 * 1000;
+const failures = new Map();
 
 const types = {
   ".html": "text/html; charset=utf-8",
-  ".css": "text/css; charset=utf-8",
-  ".js": "text/javascript; charset=utf-8",
-  ".json": "application/json; charset=utf-8",
   ".png": "image/png",
   ".jpg": "image/jpeg",
   ".jpeg": "image/jpeg",
@@ -22,11 +25,36 @@ const types = {
   ".ico": "image/x-icon"
 };
 
-function safePath(urlPath) {
-  const decoded = decodeURIComponent(urlPath.split("?")[0]);
-  const clean = decoded === "/" ? "/index.html" : decoded;
-  const filePath = path.join(root, clean);
-  return filePath.startsWith(root) ? filePath : null;
+// Everything else in the repo (code, README, .env) is never served.
+const publicFolders = ["/pages/", "/bewild/", "/newsletters/"];
+
+function isHrOnly(cleanPath) {
+  return cleanPath === hrHomeFile || cleanPath.startsWith("/newsletters/");
+}
+
+function cleanUrlPath(url) {
+  let decoded;
+  try {
+    decoded = decodeURIComponent(url.split("?")[0]);
+  } catch {
+    return null;
+  }
+  if (!decoded.startsWith("/") || /[\0\\]/.test(decoded)) {
+    return null;
+  }
+  const clean = path.posix.normalize(decoded).replace(/^\/+/, "/");
+  return clean === "/" ? "/index.html" : clean;
+}
+
+function isServed(cleanPath) {
+  if (cleanPath === "/index.html") {
+    return true;
+  }
+  return (
+    publicFolders.some((folder) => cleanPath.startsWith(folder)) &&
+    !cleanPath.includes("/.") &&
+    path.extname(cleanPath).toLowerCase() in types
+  );
 }
 
 function loadEnv() {
@@ -69,109 +97,182 @@ function parseBody(req) {
   });
 }
 
-function hasSession(req) {
-  return (req.headers.cookie || "").split(";").some((cookie) => cookie.trim() === `hr_pages=${sessionToken}`);
+function same(a, b) {
+  const hash = (value) => crypto.createHash("sha256").update(value).digest();
+  return crypto.timingSafeEqual(hash(a), hash(b));
 }
 
-function sendLogin(res, message = "") {
-  res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+function sign(expires) {
+  return crypto.createHmac("sha256", hrPass).update(`hr-session:${expires}`).digest("hex");
+}
+
+function hasHrSession(req) {
+  if (!hrPass) {
+    return false;
+  }
+  return (req.headers.cookie || "").split(";").some((cookie) => {
+    const match = cookie.trim().match(/^hr_session=(\d+)\.([0-9a-f]{64})$/);
+    return Boolean(match) && Number(match[1]) > Date.now() && same(match[2], sign(match[1]));
+  });
+}
+
+function sessionCookie(req, value, maxAge) {
+  const secure = req.headers["x-forwarded-proto"] === "https" ? "; Secure" : "";
+  return `hr_session=${value}; Path=/; Max-Age=${maxAge}; HttpOnly; SameSite=Lax${secure}`;
+}
+
+function clientAddress(req) {
+  const forwarded = String(req.headers["x-forwarded-for"] || "").split(",").pop().trim();
+  return forwarded || req.socket.remoteAddress;
+}
+
+function recentFailures(address) {
+  const now = Date.now();
+  for (const [key, entry] of failures) {
+    if (now - entry.first > failureWindow) {
+      failures.delete(key);
+    }
+  }
+  return failures.get(address)?.count || 0;
+}
+
+function sendLogin(res, status = 401, message = "") {
+  const note = hrPass ? message : "The passcode is not set up yet. Please contact the BI team.";
+  res.writeHead(status, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });
   res.end(`<!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>HR Pages Login</title>
+    <title>Collective Newsletters</title>
     <style>
       @font-face{font-family:"ABC Arizona Flare";src:url("https://files.ops.beforest.co/fonts_beforest_arizona/ABCArizonaFlare-Light.e9c1597c.woff2") format("woff2");font-weight:300;font-style:normal;font-display:swap}
       @font-face{font-family:"ABC Arizona Flare";src:url("https://files.ops.beforest.co/fonts_beforest_arizona/ABCArizonaFlare-Regular.cbcc518c.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
       @font-face{font-family:"ABC Arizona Flare";src:url("https://files.ops.beforest.co/fonts_beforest_arizona/ABCArizonaFlare-Medium.7ce0f1db.woff2") format("woff2");font-weight:500;font-style:normal;font-display:swap}
-      body{margin:0;min-height:100vh;display:grid;place-items:center;background:#fdfbf7;color:#000000;font-family:"ABC Arizona Flare",Georgia,serif}
+      *{box-sizing:border-box}
+      body{margin:0;min-height:100vh;display:grid;place-items:center;background:#fdfbf7;color:#342e29;font-family:"ABC Arizona Flare",Georgia,serif}
       form{width:min(390px,calc(100% - 32px));display:grid;gap:16px}
-      h1{margin:0;color:#86312b;font-size:clamp(2.4rem,7vw,4.2rem);font-weight:500;line-height:.95}
-      p{margin:0;color:#344736;font-size:1.08rem;line-height:1.45}
-      input,button{height:46px;border-radius:8px;font:inherit}
-      input{border:1px solid rgba(52,71,54,.28);background:#fffdfa;padding:0 12px;color:#000000}
-      button{border:0;background:#344736;color:#fdfbf7;font-weight:500;cursor:pointer}
+      h1{margin:0;font-size:clamp(2.2rem,7vw,3.4rem);font-weight:500;line-height:1}
+      p{margin:0;font-size:1.08rem;line-height:1.45}
+      label{font-weight:500}
+      input,button{width:100%;height:48px;border-radius:0;font:inherit}
+      input{border:1px solid #51514d;background:#fff;padding:0 12px;color:#000}
+      button{border:0;background:#342e29;color:#ffcf83;font-weight:500;letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
+      a{color:inherit}
+      :focus-visible{outline:2px solid #342e29;outline-offset:3px}
       .error{color:#86312b;font-weight:500}
     </style>
   </head>
   <body>
     <form method="post" action="/login">
-      <h1>HR Pages</h1>
-      <p>Enter the passcode to open the page dashboard.</p>
-      ${message ? `<p class="error">${message}</p>` : ""}
-      <input type="password" name="pass" autocomplete="current-password" autofocus />
-      <button type="submit">Open dashboard</button>
+      <h1>Collective Newsletters</h1>
+      <p>Enter the passcode to read the monthly newsletters from each collective.</p>
+      ${note ? `<p class="error" role="alert">${note}</p>` : ""}
+      <label for="pass">Passcode</label>
+      <input type="password" id="pass" name="pass" autocomplete="current-password" required autofocus />
+      <button type="submit">Open newsletters</button>
+      <a href="/">Back to HR Quick Pages</a>
     </form>
+    <script>
+      // Keeps a direct link to one newsletter working after login.
+      document.querySelector("form").action = "/login" + location.hash;
+    </script>
   </body>
 </html>`);
 }
 
-const server = http.createServer((req, res) => {
-  if (req.url === "/healthz") {
-    res.writeHead(200, { "Content-Type": "text/plain; charset=utf-8" });
-    res.end("ok");
+async function handleLogin(req, res) {
+  const address = clientAddress(req);
+  const body = await parseBody(req);
+
+  if (recentFailures(address) >= maxFailures) {
+    sendLogin(res, 429, "Too many wrong attempts. Please try again in 15 minutes.");
     return;
   }
 
-  if (req.url === "/login" && req.method === "POST") {
-    parseBody(req).then((body) => {
-      if (normalizePasscode(body.get("pass") || "") === passcode) {
-        res.writeHead(302, {
-          Location: "/",
-          "Set-Cookie": [
-            `hr_pages=${sessionToken}; Path=/; HttpOnly; SameSite=Lax`,
-            "hr_pages_client=ok; Path=/; SameSite=Lax"
-          ]
-        });
-        res.end();
-        return;
-      }
-
-      sendLogin(res, "Incorrect passcode.");
-    });
-    return;
-  }
-
-  if (req.url === "/logout") {
+  if (hrPass && same(normalizePasscode(body.get("pass") || ""), hrPass)) {
+    failures.delete(address);
+    const expires = Date.now() + sessionHours * 60 * 60 * 1000;
     res.writeHead(302, {
-      Location: "/",
-      "Set-Cookie": [
-        "hr_pages=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax",
-        "hr_pages_client=; Path=/; Max-Age=0; SameSite=Lax"
-      ]
+      Location: hrHome,
+      "Set-Cookie": sessionCookie(req, `${expires}.${sign(expires)}`, sessionHours * 60 * 60)
     });
     res.end();
     return;
   }
 
-  if (!hasSession(req)) {
+  const entry = failures.get(address) || { count: 0, first: Date.now() };
+  entry.count += 1;
+  failures.set(address, entry);
+  sendLogin(res, 401, "Incorrect passcode.");
+}
+
+const server = http.createServer((req, res) => {
+  let cleanPath = cleanUrlPath(req.url || "/");
+
+  if (cleanPath === "/healthz") {
+    res.writeHead(200, { "Content-Type": "text/plain; charset=utf-8" });
+    res.end("ok");
+    return;
+  }
+
+  if (cleanPath === "/login") {
+    if (req.method === "POST") {
+      handleLogin(req, res);
+      return;
+    }
+    res.writeHead(302, { Location: hrHome });
+    res.end();
+    return;
+  }
+
+  if (cleanPath === "/logout") {
+    res.writeHead(302, { Location: "/", "Set-Cookie": sessionCookie(req, "", 0) });
+    res.end();
+    return;
+  }
+
+  if (cleanPath === hrHomeFile || cleanPath === `${hrHome}/`) {
+    res.writeHead(302, { Location: hrHome });
+    res.end();
+    return;
+  }
+
+  if (cleanPath === hrHome) {
+    cleanPath = hrHomeFile;
+  }
+
+  if (!cleanPath || !isServed(cleanPath)) {
+    res.writeHead(404);
+    res.end("Not found");
+    return;
+  }
+
+  const hrOnly = isHrOnly(cleanPath);
+  if (hrOnly && !hasHrSession(req)) {
     sendLogin(res);
     return;
   }
 
-  const filePath = safePath(req.url || "/");
-
-  if (!filePath) {
-    res.writeHead(403);
-    res.end("Forbidden");
-    return;
-  }
-
-  fs.readFile(filePath, (error, data) => {
+  fs.readFile(path.join(root, cleanPath), (error, data) => {
     if (error) {
       res.writeHead(404);
       res.end("Not found");
       return;
     }
 
-    res.writeHead(200, {
-      "Content-Type": types[path.extname(filePath).toLowerCase()] || "application/octet-stream"
-    });
+    const headers = { "Content-Type": types[path.extname(cleanPath).toLowerCase()] };
+    if (hrOnly) {
+      headers["Cache-Control"] = "private, no-store";
+    }
+    res.writeHead(200, headers);
     res.end(data);
   });
 });
 
 server.listen(port, () => {
   console.log(`HR pages running at http://localhost:${port}`);
+  if (!hrPass) {
+    console.warn("HR_PASS is not set. HR pages are locked for everyone.");
+  }
 });

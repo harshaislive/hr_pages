@@ -19,19 +19,30 @@ The home page shows two cards.
 
 ## Login
 
-Only the HR pages need a passcode: `/hr`, `pages/beforest-employee-onboarding.html` and `pages/beforest-employee-offboarding.html`. The server checks it before sending any of these files. After logging in, people go back to the page they asked for.
+**Every page needs a staff sign-in.** People enter their work email, get a 6-digit code by email, and stay signed in on that device for `SESSION_DAYS` days. Only emails on the `ALLOWED_DOMAINS` list get a code.
 
-Set it as an environment variable. Never write it in this repo:
+- A code works for 10 minutes and for 5 tries. One email can ask for 3 codes per 15 minutes.
+- **HR Pages** (`/hr`, onboarding, offboarding) also need the shared HR passcode (`HR_PASS`), as a second step. It is remembered for 12 hours.
+- "Sign out" (home page and HR Pages) ends both.
+- Search engines are told not to list the site.
 
-```bash
-HR_PASS=your-hr-passcode
-```
+Set these as environment variables in Coolify. Never write their values in this repo (`.env.example` lists them):
 
-If `HR_PASS` is missing, HR pages stay locked for everyone. Changing it logs everyone out.
+| Variable | What it is |
+|---|---|
+| `SESSION_SECRET` | Long random text. Changing it signs everyone out. |
+| `ALLOWED_DOMAINS` | Email domains that may sign in, comma-separated, e.g. `beforest.co,bewild.in` |
+| `SESSION_DAYS` | How long a sign-in lasts (default 4) |
+| `SMTP_HOST`, `SMTP_PORT` | For Gmail: `smtp.gmail.com`, `465` |
+| `SMTP_USER`, `SMTP_PASS` | The sending account and its app password (not the normal password) |
+| `MAIL_FROM` | Optional. Sender address, if different from `SMTP_USER` |
+| `HR_PASS` | The HR passcode |
 
-To lock another page, add it to `hrOnlyFiles` in `server.js` and link it from `pages/hr.html`.
+If any sign-in setting is missing, nobody can sign in and the sign-in page says so. On a developer's machine with no SMTP set, the code is printed in the terminal instead of emailed (never on the live site).
 
-Do not host this branch on GitHub Pages, because it cannot check the HR passcode.
+To lock another page for HR only, add it to `hrOnlyFiles` in `server.js` and link it from `pages/hr.html`.
+
+Do not host this repo on GitHub Pages: it cannot check sign-ins, so every page would be open.
 
 ## Coolify
 
@@ -41,7 +52,7 @@ Use the Git repository deployment flow.
 - Start command for Nixpacks: `npm start`
 - Port: `3000`
 - Health check path: `/healthz`
-- Environment variable: `HR_PASS=your-hr-passcode`
+- Environment variables: see Login
 
 ## Add A Page
 

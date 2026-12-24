@@ -79,7 +79,12 @@ if (smtpReady) {
     port: smtp.port,
     secure: smtp.port === 465,
     requireTLS: smtp.port !== 465,
-    auth: { user: smtp.user, pass: smtp.pass }
+    auth: { user: smtp.user, pass: smtp.pass },
+    // Give up quickly instead of leaving the sign-in page loading for minutes.
+    connectionTimeout: 15000,
+    greetingTimeout: 10000,
+    socketTimeout: 20000,
+    dnsTimeout: 10000
   });
 }
 
@@ -340,6 +345,12 @@ function emailPage(res, status, next, message = "", email = "") {
       // Keeps a link to one newsletter or bulletin (the part after #) working after sign-in.
       var next = document.querySelector('[name="next"]');
       if (location.hash && next.value.indexOf("#") === -1) next.value += location.hash;
+      // Shows that something is happening while the email is sent, and stops a second click.
+      document.querySelector("form").addEventListener("submit", function () {
+        var button = this.querySelector("button");
+        button.disabled = true;
+        button.textContent = "Sending code…";
+      });
     </script>`);
 }
 
@@ -379,7 +390,7 @@ async function handleSendCode(req, res) {
   try {
     await sendCode(email);
   } catch (error) {
-    console.error("Could not send the sign-in email:", error.message);
+    console.error(`Could not send the sign-in email via ${smtp.host}:${smtp.port}:`, error.code || "", error.message);
     emailPage(res, 502, next, "The code could not be sent. Please try again, or contact the BI team.", typed);
     return;
   }
@@ -601,7 +612,7 @@ server.listen(port, () => {
     console.log(`Sign-in codes are sent from ${smtp.from}. Allowed: ${allowedDomains.join(", ")}. Sessions last ${sessionDays} days.`);
     mailer.verify().then(
       () => console.log("SMTP connection works."),
-      (error) => console.error("SMTP connection failed:", error.message)
+      (error) => console.error(`SMTP connection to ${smtp.host}:${smtp.port} failed:`, error.code || "", error.message)
     );
   }
   if (!hrPass) console.warn("HR_PASS is not set. HR pages are locked for everyone.");

@@ -9,8 +9,22 @@ loadEnv();
 
 // The HR passcode is only ever set in the environment. If it is missing, HR pages stay locked.
 const hrPass = normalizePasscode(process.env.HR_PASS || "");
-const hrHome = "/newsletters";
-const hrHomeFile = "/pages/collective-newsletters.html";
+const hrHome = "/hr";
+
+// Short addresses for the card pages.
+const routes = {
+  "/hr": "/pages/hr.html",
+  "/beforest": "/pages/beforest.html",
+  "/newsletters": "/pages/collective-newsletters.html",
+  "/bulletins": "/pages/bulletins.html"
+};
+
+// Only these files need the HR passcode. Newsletters and bulletins are open to everyone.
+const hrOnlyFiles = [
+  "/pages/hr.html",
+  "/pages/beforest-employee-onboarding.html",
+  "/pages/beforest-employee-offboarding.html"
+];
 const sessionHours = 12;
 const maxFailures = 20;
 const failureWindow = 15 * 60 * 1000;
@@ -22,14 +36,26 @@ const types = {
   ".jpg": "image/jpeg",
   ".jpeg": "image/jpeg",
   ".svg": "image/svg+xml",
-  ".ico": "image/x-icon"
+  ".ico": "image/x-icon",
+  ".css": "text/css; charset=utf-8",
+  ".pdf": "application/pdf"
 };
 
 // Everything else in the repo (code, README, .env) is never served.
-const publicFolders = ["/pages/", "/bewild/", "/newsletters/"];
+const publicFolders = ["/pages/", "/bewild/", "/newsletters/", "/bulletins/"];
 
 function isHrOnly(cleanPath) {
-  return cleanPath === hrHomeFile || cleanPath.startsWith("/newsletters/");
+  return hrOnlyFiles.includes(cleanPath);
+}
+
+// After login, go back to the HR page that was asked for. Anything else goes to the HR home.
+function afterLogin(req) {
+  const next = new URLSearchParams((req.url || "").split("?")[1] || "").get("next") || "";
+  const clean = cleanUrlPath(next);
+  if (clean && (clean === hrHome || isHrOnly(clean))) {
+    return clean;
+  }
+  return hrHome;
 }
 
 function cleanUrlPath(url) {
@@ -144,7 +170,7 @@ function sendLogin(res, status = 401, message = "") {
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Collective Newsletters</title>
+    <title>HR Pages</title>
     <style>
       @font-face{font-family:"ABC Arizona Flare";src:url("https://files.ops.beforest.co/fonts_beforest_arizona/ABCArizonaFlare-Light.e9c1597c.woff2") format("woff2");font-weight:300;font-style:normal;font-display:swap}
       @font-face{font-family:"ABC Arizona Flare";src:url("https://files.ops.beforest.co/fonts_beforest_arizona/ABCArizonaFlare-Regular.cbcc518c.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
@@ -165,17 +191,17 @@ function sendLogin(res, status = 401, message = "") {
   </head>
   <body>
     <form method="post" action="/login">
-      <h1>Collective Newsletters</h1>
-      <p>Enter the passcode to read the monthly newsletters from each collective.</p>
+      <h1>HR Pages</h1>
+      <p>These pages are for the HR team. Enter the HR passcode to continue.</p>
       ${note ? `<p class="error" role="alert">${note}</p>` : ""}
       <label for="pass">Passcode</label>
       <input type="password" id="pass" name="pass" autocomplete="current-password" required autofocus />
-      <button type="submit">Open newsletters</button>
-      <a href="/">Back to HR Quick Pages</a>
+      <button type="submit">Open HR pages</button>
+      <a href="/">Back to home</a>
     </form>
     <script>
-      // Keeps a direct link to one newsletter working after login.
-      document.querySelector("form").action = "/login" + location.hash;
+      // Comes back to this same page after login.
+      document.querySelector("form").action = "/login?next=" + encodeURIComponent(location.pathname) + location.hash;
     </script>
   </body>
 </html>`);
@@ -194,7 +220,7 @@ async function handleLogin(req, res) {
     failures.delete(address);
     const expires = Date.now() + sessionHours * 60 * 60 * 1000;
     res.writeHead(302, {
-      Location: hrHome,
+      Location: afterLogin(req),
       "Set-Cookie": sessionCookie(req, `${expires}.${sign(expires)}`, sessionHours * 60 * 60)
     });
     res.end();
@@ -232,14 +258,17 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  if (cleanPath === hrHomeFile || cleanPath === `${hrHome}/`) {
-    res.writeHead(302, { Location: hrHome });
-    res.end();
-    return;
+  // The file address and a trailing slash both go to the short address.
+  for (const [route, file] of Object.entries(routes)) {
+    if (cleanPath === file || cleanPath === `${route}/`) {
+      res.writeHead(302, { Location: route });
+      res.end();
+      return;
+    }
   }
 
-  if (cleanPath === hrHome) {
-    cleanPath = hrHomeFile;
+  if (routes[cleanPath]) {
+    cleanPath = routes[cleanPath];
   }
 
   if (!cleanPath || !isServed(cleanPath)) {

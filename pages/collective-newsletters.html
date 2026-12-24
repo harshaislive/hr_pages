@@ -17,6 +17,9 @@
       a{color:inherit}
       :focus-visible{outline:2px solid var(--dark);outline-offset:3px}
       nav{color:var(--dark)}
+      .head{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap}
+      .pick{display:grid;gap:6px;color:var(--dark);font-size:.78rem;font-weight:500;letter-spacing:.08em;text-transform:uppercase}
+      .pick select{min-width:220px;height:46px;padding:0 12px;border:1px solid var(--grey);border-radius:0;background:#fff;color:#000;font:inherit;font-size:1.05rem;letter-spacing:0;text-transform:none;cursor:pointer}
       h1{margin:28px 0 12px;color:var(--dark);font-size:clamp(2.2rem,5vw,3.75rem);font-weight:500;line-height:1;text-transform:uppercase}
       .intro{max-width:600px;margin:0;font-size:1.15rem;font-weight:300}
       .month{margin-top:52px}
@@ -53,9 +56,14 @@
   </head>
   <body>
     <main>
-      <nav><a href="/">Back to HR Quick Pages</a></nav>
-      <h1>Collective Newsletters</h1>
-      <p class="intro">The monthly newsletters we send to members of each collective. Read them here or download a copy.</p>
+      <nav><a href="/beforest">Back to Beforest Pages</a></nav>
+      <div class="head">
+        <div>
+          <h1>Collective Newsletters</h1>
+          <p class="intro">The monthly newsletters we send to members of each collective. Read them here or download a copy.</p>
+        </div>
+        <label class="pick">Month<select id="monthPick"></select></label>
+      </div>
       <div id="months"></div>
       <p class="note">Downloads are HTML files. They open in any browser and need internet to show the pictures.</p>
     </main>
@@ -115,7 +123,22 @@
           link.setAttribute("aria-label", "Download " + collective.label + " newsletter, " + month.label);
         }
 
+        var pick = document.getElementById("monthPick");
+        var months = document.getElementById("months");
+
         MONTHS.forEach(function (month) {
+          var option = make("option", "", month.label);
+          option.value = month.id;
+          pick.appendChild(option);
+        });
+        pick.addEventListener("change", function () { location.hash = pick.value; });
+
+        // Shows one month's collectives. Starts with the newest month.
+        var shown = null;
+        function showMonth(month) {
+          shown = month.id;
+          pick.value = month.id;
+          months.textContent = "";
           var section = make("section", "month");
           section.appendChild(make("h2", "", month.label));
           var grid = make("ul", "grid");
@@ -142,16 +165,18 @@
           });
 
           section.appendChild(grid);
-          document.getElementById("months").appendChild(section);
-        });
+          months.appendChild(section);
+        }
 
         // The address holds the open newsletter, so the browser Back button closes it and links can be shared.
         function sync() {
           var parts = location.hash.slice(1).split("/");
-          var month = MONTHS.find(function (m) { return m.id === parts[0]; });
+          var month = MONTHS.find(function (m) { return m.id === parts[0]; }) || MONTHS[0];
           var collective = COLLECTIVES.find(function (c) { return c.id === parts[1]; });
 
-          if (!month || !collective) {
+          if (shown !== month.id) showMonth(month);
+
+          if (!collective) {
             if (reader.open) reader.close();
             return;
           }
@@ -178,11 +203,10 @@
           document.body.classList.remove("reading");
           document.title = baseTitle;
           frame.contentWindow.location.replace("about:blank");
-          if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+          // Stay on the same month after closing.
+          history.replaceState(null, "", location.pathname + location.search + "#" + pick.value);
         });
         window.addEventListener("hashchange", sync);
-        // After logging out, the Back button must ask the server again instead of showing a saved copy.
-        window.addEventListener("pageshow", function (event) { if (event.persisted) location.reload(); });
         sync();
       })();
     </script>

@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Monthly Bulletins</title>
+    <link rel="stylesheet" href="/pages/hub.css" />
+    <style>
+      .head{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap}
+      .pick{display:grid;gap:6px;color:var(--dark);font-size:.78rem;font-weight:500;letter-spacing:.08em;text-transform:uppercase}
+      .pick select{min-width:160px;height:46px;padding:0 12px;border:1px solid var(--grey);border-radius:0;background:#fff;color:#000;font:inherit;font-size:1.05rem;letter-spacing:0;text-transform:none;cursor:pointer}
+      .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin:18px 0 0;padding:0;list-style:none}
+      .bulletin{display:flex;flex-direction:column;justify-content:space-between;gap:18px;height:100%;min-height:170px;padding:20px;border:1px solid var(--line);background:var(--paper);color:inherit;text-decoration:none}
+      a.bulletin:hover{border-color:var(--green)}
+      .bulletin .title{color:var(--dark)}
+      .bulletin .desc{font-size:.92rem}
+      .bulletin.missing{background:var(--stone);border-style:dashed}
+      .bulletin.missing .title,.bulletin.missing .desc{color:var(--grey)}
+      .open{color:var(--dark);font-size:.78rem;font-weight:500;letter-spacing:.08em;text-transform:uppercase}
+      a.bulletin:hover .open{text-decoration:underline;text-underline-offset:4px}
+      .empty{margin-top:32px;color:var(--grey);font-size:1.05rem}
+      @media (max-width:960px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+      @media (max-width:620px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.bulletin{min-height:140px;padding:16px}}
+    </style>
+  </head>
+  <body>
+    <main>
+      <nav><a href="/beforest">Back to Beforest Pages</a></nav>
+      <div class="head">
+        <div>
+          <h1>Monthly Bulletins</h1>
+          <p class="intro">Every Beforest bulletin, January to December. Each one opens in Google Drive.</p>
+        </div>
+        <label class="pick" id="pickWrap">Year<select id="yearPick"></select></label>
+      </div>
+      <div id="list"></div>
+    </main>
+
+    <script>
+      // The bulletins live in the shared "Bulletin" folder in Google Drive.
+      // To add one: open the file in Drive, copy the id from its link (drive.google.com/file/d/<id>/view)
+      // and add a line here. "note" is optional and shows under the month.
+      // Order does not matter. The page sorts by month, and shows a "Not added yet" card for any month in between that has no file.
+      var BULLETINS = [
+        { month: "2024-06", id: "1ot7MDPcjv89MjW8SCQm9y1ZD0J3R2msU" },
+        { month: "2024-07", id: "1zL5LXus4pGzSSSnULhy1AlSkAUs0GMHh" },
+        { month: "2024-08", id: "1OTVx4S5hfs-k4LCu6wp_6fcKbNO8YC0B" },
+        { month: "2024-09", id: "17l9M6QhODPKmRTdp29GMK3vnw_nhao8t" },
+        { month: "2024-10", id: "1sxSF-BVbrZZa0lo1UXDKECSDTKRqOLFl" },
+        { month: "2024-11", id: "1qHNlMnKZAudLXS4umbtSs9cHPutPyi6l" },
+        { month: "2024-12", id: "1MPbo5S6M2l7ExlNxs1U12hocMV_LvAu6" },
+
+        { month: "2025-02", id: "1Z6ZfT8hEVm6zESPabyRWHhOwibIll-c4" },
+        { month: "2025-03", id: "1i-XAMXpoGTFC-0ONrD9fDESWD5pIX-Js" },
+        { month: "2025-04", id: "1FPgPbwL38ptAUf8phhnmg8vkyHT9oQ89", note: "Video" },
+        { month: "2025-05", id: "1J21WfYSQvQiOTaKHgqaKFHKy2M31V9QT" },
+        { month: "2025-06", id: "1KhUYE29MGb4Cze1uGf9M4JN2TMpeyY9S", note: "Coorg collective ops" },
+        { month: "2025-08", id: "1MUwJHgvCnax1Zy59XRMTlt5vYzzloc4p", note: "HR" },
+        { month: "2025-09", id: "1ekUyBnEzlTvD2cUKfIxbj6hnjJ0dPY8C", note: "Hospitality" },
+        { month: "2025-10", id: "1kjAYgS81u84qX_XAiN_ld9J3xk0D8tAD" },
+        { month: "2025-11", id: "1W8S34TiefPS332mMVKHWKj2UBwxkkCQK" },
+        { month: "2025-12", id: "1gvu30YNI98aPLMlgbh4FG2a79aFVLqAO" },
+
+        { month: "2026-01", id: "1Wq5orvy8mhc8WEQOylcJuqLRxFaUPwap", note: "CDS" },
+        { month: "2026-03", id: "1IeAe4Ba-TrpnItJVskcjZMV5en70jpW7" },
+        { month: "2026-04", id: "1FYpyBWvSFHiaget6b2FdsCIDVHTP2_Y5" },
+        { month: "2026-05", id: "10q3opyWCS5s4t3eG6BKI7TZz87RUfV_f" },
+        { month: "2026-06", id: "13Hwr0uLHKVYnmd3lc8Cdp7xRSbopl-G7" },
+        { month: "2026-07", id: "1IrCdrd3MomU3AUm0L3qWjSlsRKtXoKcj" },
+        { month: "2026-08", id: "1sk7z3PmO_DuczON4NAd7RcRJT2o-uMhY" },
+        { month: "2026-09", id: "1KbQLprcLuGDZ4qtRaKac7mITArTkKxeX" },
+        { month: "2026-11", id: "1L9nuz-CDLNMCZCtmv_sTBx4aGKKgo8yP", note: "Beforest" },
+        { month: "2026-11", id: "1mbmxAdxTxL037f-kPyFDjtwWwZ4pjans", note: "Regolith" }
+      ];
+
+      (function () {
+        var MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+        var pick = document.getElementById("yearPick");
+        var list = document.getElementById("list");
+
+        function make(tag, className, text) {
+          var node = document.createElement(tag);
+          if (className) node.className = className;
+          if (text) node.textContent = text;
+          return node;
+        }
+
+        var items = BULLETINS.map(function (b) {
+          var parts = b.month.split("-");
+          return { year: parts[0], month: Number(parts[1]), key: b.month, id: b.id, note: b.note || "" };
+        });
+
+        if (!items.length) {
+          document.getElementById("pickWrap").hidden = true;
+          list.appendChild(make("p", "empty", "No bulletins have been added yet."));
+          return;
+        }
+
+        // Every month from the first bulletin to the latest one, so a gap shows as "Not added yet".
+        var keys = items.map(function (b) { return b.key; }).sort();
+        var first = keys[0], last = keys[keys.length - 1];
+        var years = [];
+        for (var y = Number(first.slice(0, 4)); y <= Number(last.slice(0, 4)); y++) years.unshift(String(y));
+
+        years.forEach(function (year) {
+          var option = make("option", "", year);
+          option.value = year;
+          pick.appendChild(option);
+        });
+        pick.addEventListener("change", function () { location.hash = pick.value; });
+
+        function card(b) {
+          var link = make("a", "bulletin");
+          var name = make("span");
+          link.href = "https://drive.google.com/file/d/" + encodeURIComponent(b.id) + "/view";
+          link.target = "_blank";
+          link.rel = "noopener";
+          link.setAttribute("aria-label", "Open bulletin, " + MONTH_NAMES[b.month - 1] + " " + b.year + (b.note ? ", " + b.note : ""));
+          name.appendChild(make("span", "tag", "Bulletin"));
+          name.appendChild(make("span", "title", MONTH_NAMES[b.month - 1]));
+          if (b.note) name.appendChild(make("span", "desc", b.note));
+          link.append(name, make("span", "open", "Open in Drive ->"));
+          return link;
+        }
+
+        function missing(month) {
+          var box = make("div", "bulletin missing");
+          var name = make("span");
+          name.appendChild(make("span", "tag", "Bulletin"));
+          name.appendChild(make("span", "title", MONTH_NAMES[month - 1]));
+          name.appendChild(make("span", "desc", "Not added yet"));
+          box.appendChild(name);
+          return box;
+        }
+
+        function showYear(year) {
+          pick.value = year;
+          list.textContent = "";
+          var section = make("section");
+          section.appendChild(make("h2", "", year));
+          var grid = make("ul", "grid");
+
+          for (var m = 1; m <= 12; m++) {
+            var key = year + "-" + (m < 10 ? "0" : "") + m;
+            if (key < first || key > last) continue;
+            var found = items.filter(function (b) { return b.key === key; });
+            if (!found.length) found = [null];
+            found.forEach(function (b) {
+              var item = make("li");
+              item.appendChild(b ? card(b) : missing(m));
+              grid.appendChild(item);
+            });
+          }
+
+          section.appendChild(grid);
+          list.appendChild(section);
+        }
+
+        function sync() {
+          var year = location.hash.slice(1);
+          showYear(years.indexOf(year) === -1 ? years[0] : year);
+        }
+
+        window.addEventListener("hashchange", sync);
+        sync();
+      })();
+    </script>
+  </body>
+</html>

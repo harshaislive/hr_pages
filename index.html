@@ -3,327 +3,36 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>HR Quick Pages</title>
-    <style>
-      @font-face {
-        font-family: "ABC Arizona Flare";
-        src:
-          url("https://files.ops.beforest.co/fonts_beforest_arizona/ABCArizonaFlare-Light.e9c1597c.woff2") format("woff2");
-        font-weight: 300;
-        font-style: normal;
-        font-display: swap;
-      }
-
-      @font-face {
-        font-family: "ABC Arizona Flare";
-        src:
-          url("https://files.ops.beforest.co/fonts_beforest_arizona/ABCArizonaFlare-Regular.cbcc518c.woff2") format("woff2");
-        font-weight: 400;
-        font-style: normal;
-        font-display: swap;
-      }
-
-      @font-face {
-        font-family: "ABC Arizona Flare";
-        src:
-          url("https://files.ops.beforest.co/fonts_beforest_arizona/ABCArizonaFlare-Medium.7ce0f1db.woff2") format("woff2");
-        font-weight: 500;
-        font-style: normal;
-        font-display: swap;
-      }
-
-      :root {
-        color-scheme: light;
-        --dark-earth: #342e29;
-        --rich-red: #86312b;
-        --forest-green: #344736;
-        --soft-green: #b8dc99;
-        --warm-yellow: #ffc083;
-        --off-white: #fdfbf7;
-        --line: rgba(52, 71, 54, 0.24);
-      }
-
-      * {
-        box-sizing: border-box;
-      }
-
-      body {
-        margin: 0;
-        min-height: 100vh;
-        font-family: "ABC Arizona Flare", Georgia, serif;
-        background: var(--off-white);
-        color: #000000;
-      }
-
-      main {
-        width: min(1120px, calc(100% - 32px));
-        margin: 0 auto;
-        padding: 42px 0;
-      }
-
-      header {
-        display: flex;
-        align-items: end;
-        justify-content: space-between;
-        gap: 20px;
-        margin-bottom: 28px;
-      }
-
-      h1 {
-        margin: 0 0 8px;
-        font-size: clamp(2rem, 4vw, 3.5rem);
-        line-height: 1;
-        color: var(--rich-red);
-        font-weight: 500;
-      }
-
-      p {
-        max-width: 640px;
-        margin: 0;
-        color: var(--forest-green);
-        font-size: 1.08rem;
-        line-height: 1.5;
-      }
-
-      .controls {
-        display: inline-flex;
-        padding: 4px;
-        border: 1px solid var(--line);
-        border-radius: 8px;
-        background: var(--off-white);
-      }
-
-      .controls button {
-        min-width: 84px;
-        height: 36px;
-        border: 0;
-        border-radius: 6px;
-        background: transparent;
-        color: var(--forest-green);
-        font: inherit;
-        font-weight: 500;
-        cursor: pointer;
-      }
-
-      .controls button[aria-pressed="true"] {
-        background: var(--forest-green);
-        color: var(--off-white);
-      }
-
-      .group + .group {
-        margin-top: 44px;
-        padding-top: 32px;
-        border-top: 1px solid var(--line);
-      }
-
-      h2 {
-        margin: 0 0 2px;
-        color: var(--dark-earth);
-        font-size: 1.5rem;
-        font-weight: 500;
-        line-height: 1.2;
-      }
-
-      .group .pages {
-        margin-top: 18px;
-      }
-
-      .hr .page-link {
-        background: #e7e4df;
-      }
-
-      .pages {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-        gap: 14px;
-        margin: 0;
-        padding: 0;
-        list-style: none;
-      }
-
-      .pages.list {
-        grid-template-columns: 1fr;
-      }
-
-      .page-link {
-        display: flex;
-        align-items: flex-start;
-        justify-content: space-between;
-        gap: 20px;
-        min-height: 146px;
-        padding: 18px;
-        border: 1px solid var(--line);
-        border-radius: 8px;
-        background: var(--off-white);
-        color: inherit;
-        text-decoration: none;
-      }
-
-      .pages.list .page-link {
-        min-height: 74px;
-        align-items: center;
-      }
-
-      .page-link:hover {
-        border-color: var(--forest-green);
-      }
-
-      .tag {
-        display: inline-block;
-        margin-bottom: 22px;
-        color: var(--rich-red);
-        font-size: 0.78rem;
-        font-weight: 500;
-        text-transform: uppercase;
-      }
-
-      .pages.list .tag {
-        margin-bottom: 4px;
-      }
-
-      .title {
-        display: block;
-        font-size: 1.1rem;
-        color: #000000;
-        font-weight: 500;
-      }
-
-      .path {
-        display: block;
-        margin-top: 6px;
-        color: var(--forest-green);
-        font-size: 0.9rem;
-      }
-
-      .arrow {
-        flex: 0 0 auto;
-        color: var(--forest-green);
-        font-size: 1.25rem;
-        line-height: 1;
-      }
-
-      .lock {
-        flex: 0 0 auto;
-        color: var(--rich-red);
-      }
-
-      @media (max-width: 680px) {
-        header {
-          display: grid;
-          align-items: start;
-        }
-
-        .controls {
-          width: 100%;
-        }
-
-        .controls button {
-          width: 50%;
-        }
-      }
-    </style>
+    <title>Beforest Quick Pages</title>
+    <link rel="stylesheet" href="/pages/hub.css" />
   </head>
   <body>
     <main>
-      <header>
-        <div>
-          <h1>HR Quick Pages</h1>
-          <p>Standalone HR pages, forms, explainers, and internal links collected in one place.</p>
-        </div>
+      <h1>Beforest Quick Pages</h1>
+      <p class="intro">Newsletters, bulletins and HR documents in one place.</p>
 
-        <div class="controls" aria-label="View mode">
-          <button type="button" id="cardView" aria-pressed="true">Cards</button>
-          <button type="button" id="listView" aria-pressed="false">List</button>
-        </div>
-      </header>
-
-      <section class="group" aria-labelledby="employeesTitle">
-        <h2 id="employeesTitle">For employees</h2>
-        <ul class="pages">
-          <li>
-            <a class="page-link" href="pages/beforest-codex-operations-playbook.html">
-              <span>
-                <span class="tag">Operations guide</span>
-                <span class="title">Using Codex for Zoho Projects and Email</span>
-                <span class="path">pages/beforest-codex-operations-playbook.html</span>
-              </span>
-              <span class="arrow" aria-hidden="true">-&gt;</span>
-            </a>
-          </li>
-          <li>
-            <a class="page-link" href="pages/beforest-employee-onboarding.html">
-              <span>
-                <span class="tag">Onboarding</span>
-                <span class="title">Beforest Employee Onboarding</span>
-                <span class="path">pages/beforest-employee-onboarding.html</span>
-              </span>
-              <span class="arrow" aria-hidden="true">-></span>
-            </a>
-          </li>
-          <li>
-            <a class="page-link" href="pages/codex-meeting-notes-action-guide.html">
-              <span>
-                <span class="tag">Operations guide</span>
-                <span class="title">Meeting Notes to Action Items</span>
-                <span class="path">pages/codex-meeting-notes-action-guide.html</span>
-              </span>
-              <span class="arrow" aria-hidden="true">-></span>
-            </a>
-          </li>
-          <li>
-            <a class="page-link" href="pages/beforest-employee-offboarding.html">
-              <span>
-                <span class="tag">Offboarding</span>
-                <span class="title">Beforest Employee Offboarding SOP</span>
-                <span class="path">pages/beforest-employee-offboarding.html</span>
-              </span>
-              <span class="arrow" aria-hidden="true">-></span>
-            </a>
-          </li>
-        </ul>
-      </section>
-
-      <section class="group hr" aria-labelledby="hrTitle">
-        <h2 id="hrTitle">For HR</h2>
-        <ul class="pages">
-          <li>
-            <a class="page-link" href="/newsletters">
-              <span>
-                <span class="tag">Newsletters</span>
-                <span class="title">Collective Newsletters</span>
-                <span class="path">Monthly newsletters from each collective</span>
-              </span>
-              <svg class="lock" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" role="img" aria-label="Locked"><path d="M4 9h12v8H4zM6.5 9V6a3.5 3.5 0 0 1 7 0v3" /></svg>
-            </a>
-          </li>
-        </ul>
-      </section>
+      <ul class="cards">
+        <li>
+          <a class="card" href="/beforest">
+            <span>
+              <span class="tag">For everyone</span>
+              <span class="title">Beforest Pages</span>
+              <span class="desc">Collective newsletters and monthly bulletins. No passcode needed.</span>
+            </span>
+            <span class="arrow" aria-hidden="true">-&gt;</span>
+          </a>
+        </li>
+        <li>
+          <a class="card locked" href="/hr">
+            <span>
+              <span class="tag">HR team only</span>
+              <span class="title">HR Pages</span>
+              <span class="desc">Onboarding and offboarding. Needs the HR passcode.</span>
+            </span>
+            <svg class="lock" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" role="img" aria-label="Locked"><path d="M4 9h12v8H4zM6.5 9V6a3.5 3.5 0 0 1 7 0v3" /></svg>
+          </a>
+        </li>
+      </ul>
     </main>
-
-    <script>
-      var groups = document.querySelectorAll(".pages");
-      var cardView = document.getElementById("cardView");
-      var listView = document.getElementById("listView");
-
-      function setView(mode) {
-        var isList = mode === "list";
-        groups.forEach(function (group) {
-          group.classList.toggle("list", isList);
-        });
-        cardView.setAttribute("aria-pressed", String(!isList));
-        listView.setAttribute("aria-pressed", String(isList));
-        localStorage.setItem("hr_pages_view", mode);
-      }
-
-      cardView.addEventListener("click", function () {
-        setView("cards");
-      });
-
-      listView.addEventListener("click", function () {
-        setView("list");
-      });
-
-      setView(localStorage.getItem("hr_pages_view") || "cards");
-    </script>
   </body>
 </html>
